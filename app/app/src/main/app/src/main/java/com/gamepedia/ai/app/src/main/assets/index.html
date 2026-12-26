@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMEPEDIA AI</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#eee;margin:12px}
+button,input,textarea{width:100%;margin:4px 0;padding:10px;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#eee;box-sizing:border-box}
+#status,#offlinestatus{font-size:13px;color:#9fd;margin:6px 0;word-break:break-word}
+#out{white-space:pre-wrap;background:#181818;padding:10px;border-radius:8px;min-height:120px}
+</style></head>
+<body>
+<h3>GAMEPEDIA AI</h3>
+<button onclick="Android.chooseModel()">1. Seleccionar .litertlm</button>
+<label><input id="gpu" type="checkbox" style="width:auto"> Probar GPU (si falla usa CPU)</label>
+<button onclick="Android.loadModel(document.getElementById('gpu').checked)">2. Cargar modelo</button>
+<div id="status">Sin modelo cargado</div>
+<input id="url" placeholder="https://... guía para guardar offline">
+<button onclick="Android.saveWebInfo(document.getElementById('url').value)">Guardar página offline</button>
+<div id="offlinestatus"></div>
+<textarea id="q" rows="3" placeholder="Preguntá sobre videojuegos o pesca..."></textarea>
+<button onclick="Android.askGemma(document.getElementById('q').value)">Preguntar</button>
+<div id="out"></div>
+<script>
+window.onGemmaStatus = s => document.getElementById('status').textContent = s;
+window.onGemmaResponse = r => document.getElementById('out').textContent = r;
+</script>
+</body></html>
