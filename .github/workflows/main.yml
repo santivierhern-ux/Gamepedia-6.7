@@ -1,18 +1,84 @@
 name: Build APK
 on: [workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Corregir configuracion y codigo antes de compilar
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_file = Path("app/build.gradle.kts")
+          if gradle_file.exists():
+              text = gradle_file.read_text(encoding="utf-8")
+              text = re.sub(
+                  r'id\("com\.android\.application"\)\s+version\s+"[^"]+"',
+                  'id("com.android.application") version "8.9.1"',
+                  text,
+              )
+              text = re.sub(r'compileSdk\s*=\s*\d+', 'compileSdk = 36', text)
+              gradle_file.write_text(text, encoding="utf-8")
+
+          manifest = Path("app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              text = manifest.read_text(encoding="utf-8")
+              text = text.replace(
+                  'xmlns:android="http://android.com"',
+                  'xmlns:android="http://android.com"',
+              )
+              manifest.write_text(text, encoding="utf-8")
+
+          html = Path("app/src/main/assets/index.html")
+          if html.exists():
+              text = html.read_text(encoding="utf-8")
+              text = text.replace("Android.chooseModel()", "GemmaRuntime.chooseModel()")
+              text = text.replace(
+                  "Android.loadModel(document.getElementById('gpu').checked)",
+                  "GemmaRuntime.loadModel(document.getElementById('gpu').checked ? 'GPU' : 'CPU')",
+              )
+              text = text.replace("Android.saveWebInfo(", "GemmaRuntime.saveWebInfo(")
+              text = text.replace("Android.askGemma(", "GemmaRuntime.askGemma(")
+              html.write_text(text, encoding="utf-8")
+
+          kt = Path("app/src/main/java/com/gamepedia/ai/MainActivity.kt")
+          if kt.exists():
+              text = kt.read_text(encoding="utf-8")
+              text = text.replace(
+                  'web.addJavascriptInterface(this, "Android")',
+                  'web.addJavascriptInterface(this, "GemmaRuntime")',
+              )
+              text = text.replace(
+                  "fun loadModel(useGpu: Boolean)",
+                  'fun loadModel(backend: String = "CPU")',
+              )
+              text = text.replace(
+                  "val b = if (useGpu) Backend.GPU() else Backend.CPU()",
+                  'val useGpu = backend.equals("GPU", ignoreCase = true)\n                    val b = if (useGpu) Backend.GPU() else Backend.CPU()',
+              )
+              text = text.replace(
+                  "if (!useGpu) throw e",
+                  'if (!backend.equals("GPU", ignoreCase = true)) throw e',
+              )
+              kt.write_text(text, encoding="utf-8")
+          PY
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
-      - run: gradle assembleDebug --no-daemon
+          gradle-version: 8.11.1
+
+      - name: Compilar APK debug
+        run: gradle assembleDebug --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: gamepedia-ai-apk
